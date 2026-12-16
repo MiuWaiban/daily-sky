@@ -1,0 +1,27 @@
+name: 当晚星图
+on:
+  schedule:
+    - cron: "37 8 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: daily-sky
+  cancel-in-progress: false
+jobs:
+  starmap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: 安装依赖
+        run: pip install "Pillow>=10,<12"
+      - name: 渲染今晚星图
+        run: python3 starmap.py
+      - name: 提交更新
+        run: |
+          git config user.name "MiuWaiban"
+          git config user.email "369695185+MiuWaiban@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "无变化"; exit 0; fi
+          git commit -m "当晚星图 $(TZ=Asia/Shanghai date +%F)"
+          for i in 1 2 3; do git push && break || { git pull --rebase; sleep 5; }; done
